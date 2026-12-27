@@ -147,6 +147,33 @@ describe Rantly::Property do
       assert_equal a, b
     end
   end
+
+  # seed
+
+  it 'reproduces generated values when given the same seed' do
+    first_run = []
+    prop = property_of { [integer, string] }
+    prop.check(20, seed: 12345) { |v| first_run << v }
+    assert_equal 12345, prop.seed
+
+    second_run = []
+    property_of { [integer, string] }.check(20, seed: 12345) { |v| second_run << v }
+    assert_equal first_run, second_run
+  end
+
+  it 'reports the seed on failure so the failing input can be reproduced' do
+    prop = property_of { range(0, 1000) }
+    err = assert_raises(Minitest::Assertion) do
+      prop.check(50) { |n| assert n < 500 }
+    end
+    assert_match(/seed: #{prop.seed}/, err.message)
+
+    reproduced_prop = property_of { range(0, 1000) }
+    assert_raises(Minitest::Assertion) do
+      reproduced_prop.check(50, seed: prop.seed) { |n| assert n < 500 }
+    end
+    assert_equal prop.failed_data, reproduced_prop.failed_data
+  end
 end
 
 # TODO: Determine type of tests required here.

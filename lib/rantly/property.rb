@@ -5,7 +5,7 @@ require 'pp'
 require 'stringio'
 
 class Rantly::Property
-  attr_reader :failed_data, :shrunk_failed_data
+  attr_reader :failed_data, :shrunk_failed_data, :seed
 
   VERBOSITY = ENV.fetch('RANTLY_VERBOSE', 1).to_i
   RANTLY_COUNT = ENV.fetch('RANTLY_COUNT', 100).to_i
@@ -26,7 +26,12 @@ class Rantly::Property
     @property = property
   end
 
-  def check(n = RANTLY_COUNT, limit = 10, &assertion)
+  def check(n = RANTLY_COUNT, limit = 10, seed: nil, &assertion)
+    @seed = seed
+    @seed = Integer(ENV['RANTLY_SEED']) if @seed.nil? && ENV['RANTLY_SEED'] && !ENV['RANTLY_SEED'].empty?
+    @seed = Kernel.rand(1 << 64) if @seed.nil?
+    Kernel.srand(@seed)
+
     i = 0
     test_data = nil
     begin
@@ -41,11 +46,11 @@ class Rantly::Property
       io.puts "SUCCESS - #{i} successful tests"
     rescue Rantly::TooManyTries => e
       io.puts
-      io.puts "FAILURE - #{i} successful tests, too many tries: #{e.tries}"
-      raise e.exception("#{i} successful tests, too many tries: #{e.tries} (limit: #{e.limit})")
+      io.puts "FAILURE - #{i} successful tests (seed: #{@seed}), too many tries: #{e.tries}"
+      raise e.exception("#{i} successful tests (seed: #{@seed}), too many tries: #{e.tries} (limit: #{e.limit})")
     rescue Exception => e
       io.puts
-      io.puts "FAILURE - #{i} successful tests, failed on:"
+      io.puts "FAILURE - #{i} successful tests (seed: #{@seed}), failed on:"
       pretty_print test_data
       @failed_data = test_data
       if @failed_data.respond_to?(:shrink)
@@ -53,7 +58,7 @@ class Rantly::Property
         io.puts "Minimal failed data (depth #{@depth}) is:"
         pretty_print @shrunk_failed_data
       end
-      raise e.exception("#{i} successful tests, failed on:\n#{test_data}\n\n#{e}\n")
+      raise e.exception("#{i} successful tests (seed: #{@seed}), failed on:\n#{test_data}\n\n#{e}\n")
     end
   end
 
