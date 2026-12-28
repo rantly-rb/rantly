@@ -8,6 +8,8 @@ end
 
 require 'rantly/generator'
 
+Kernel.srand(Rantly.seed) if Rantly.seed
+
 def Rantly(n = 1, &block)
   if n > 1
     Rantly.map(n, &block)

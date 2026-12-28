@@ -352,6 +352,26 @@ RANTLY_VERBOSE=1 # verbose and default if env is not set
 ```
 This will silence the puts, print, and pretty_print statements in property.rb.
 
+## Seeding
+
+When a `Property#check` fails, Rantly includes the active seed in the failure output and exception message (for example, `(seed: 12345)`). To reproduce a failing run or generate deterministic data globally, you can configure the seed in two ways. In order of precedence:
+
+1. Set `Rantly.seed` in Ruby
+
+```ruby
+Rantly.seed = 12345
+```
+
+Pass `nil` (`Rantly.seed = nil`) to clear it and return to random seeds.
+
+2. Set the `RANTLY_SEED` environment variable
+
+```sh
+RANTLY_SEED=12345 ruby my_property_test.rb
+```
+
+If neither is set, each `Property#check` picks a random seed automatically.
+
 # Shrinking
 
 Shrinking reduces the value of common types to some terminal lower bound. These functions are added to the Ruby types `Integer`, `String`, `Array`, and `Hash`.
