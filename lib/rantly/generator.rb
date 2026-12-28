@@ -13,6 +13,18 @@ class Rantly
       @default_size || 6
     end
 
+    def seed
+      return @seed unless @seed.nil?
+
+      env_seed = ENV.fetch('RANTLY_SEED', nil)
+      Integer(env_seed) if env_seed && !env_seed.empty?
+    end
+
+    def seed=(value)
+      @seed = value.nil? ? nil : Integer(value)
+      Kernel.srand(@seed) unless @seed.nil?
+    end
+
     def each(n, limit = 10, &block)
       gen.each(n, limit, &block)
     end

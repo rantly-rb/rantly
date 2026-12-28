@@ -150,15 +150,48 @@ describe Rantly::Property do
 
   # seed
 
-  it 'reproduces generated values when given the same seed' do
+  it 'reproduces generated values when Rantly.seed is set' do
+    Rantly.seed = 12_345
+    assert_equal 12_345, Rantly.seed
+
     first_run = []
     prop = property_of { [integer, string] }
-    prop.check(20, seed: 12345) { |v| first_run << v }
-    assert_equal 12345, prop.seed
+    prop.check(20) { |v| first_run << v }
+    assert_equal 12_345, prop.seed
 
     second_run = []
-    property_of { [integer, string] }.check(20, seed: 12345) { |v| second_run << v }
+    property_of { [integer, string] }.check(20) { |v| second_run << v }
     assert_equal first_run, second_run
+
+    Rantly.seed = 12_345
+    direct_first = Rantly(5) { [integer, string] }
+    Rantly.seed = 12_345
+    direct_second = Rantly(5) { [integer, string] }
+    assert_equal direct_first, direct_second
+  ensure
+    Rantly.seed = nil
+  end
+
+  it 'reads RANTLY_SEED from the environment and lets Rantly.seed override it' do
+    previous_env = ENV.fetch('RANTLY_SEED', nil)
+    ENV['RANTLY_SEED'] = '6789'
+    assert_equal 6789, Rantly.seed
+
+    first_run = []
+    property_of { [integer, string] }.check(20) { |v| first_run << v }
+
+    second_run = []
+    property_of { [integer, string] }.check(20) { |v| second_run << v }
+    assert_equal first_run, second_run
+
+    Rantly.seed = 4321
+    assert_equal 4321, Rantly.seed
+
+    Rantly.seed = nil
+    assert_equal 6789, Rantly.seed
+  ensure
+    Rantly.seed = nil
+    ENV['RANTLY_SEED'] = previous_env
   end
 
   it 'reports the seed on failure so the failing input can be reproduced' do
@@ -168,11 +201,14 @@ describe Rantly::Property do
     end
     assert_match(/seed: #{prop.seed}/, err.message)
 
+    Rantly.seed = prop.seed
     reproduced_prop = property_of { range(0, 1000) }
     assert_raises(Minitest::Assertion) do
-      reproduced_prop.check(50, seed: prop.seed) { |n| assert n < 500 }
+      reproduced_prop.check(50) { |n| assert n < 500 }
     end
     assert_equal prop.failed_data, reproduced_prop.failed_data
+  ensure
+    Rantly.seed = nil
   end
 end
 

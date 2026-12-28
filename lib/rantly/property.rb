@@ -26,10 +26,8 @@ class Rantly::Property
     @property = property
   end
 
-  def check(n = RANTLY_COUNT, limit = 10, seed: nil, &assertion)
-    @seed = seed
-    @seed = Integer(ENV['RANTLY_SEED']) if @seed.nil? && ENV['RANTLY_SEED'] && !ENV['RANTLY_SEED'].empty?
-    @seed = Kernel.rand(1 << 64) if @seed.nil?
+  def check(n = RANTLY_COUNT, limit = 10, &assertion)
+    @seed = Rantly.seed || Kernel.rand(1 << 64)
     Kernel.srand(@seed)
 
     i = 0
